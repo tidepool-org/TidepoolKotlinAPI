@@ -1,5 +1,7 @@
 package org.tidepool.sdk.di
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.ClassDiscriminatorMode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -194,6 +196,8 @@ public val dataModule = module {
     singleOf(::UserRepositoryImpl) bind UserRepository::class
 }
 
+// classDiscriminatorMode is experimental; NONE is the only way to keep the discriminator out of encoded JSON.
+@OptIn(ExperimentalSerializationApi::class)
 internal fun createTidepoolJson(): Json =
     Json {
         ignoreUnknownKeys = true
@@ -203,6 +207,9 @@ internal fun createTidepoolJson(): Json =
         coerceInputValues = true
         classDiscriminator =
             "__type"  // Use different discriminator to avoid conflict with 'type' property
+        // Uploads carry no discriminator: the platform has no use for it, and iOS sends none. Nothing
+        // decodes one either (the outbox stores typed columns), so this only drops it from the output.
+        classDiscriminatorMode = ClassDiscriminatorMode.NONE
         serializersModule = SerializersModule {
             contextual(Instant::class, InstantSerializer)
             contextual(TimeZone::class, TimeZoneSerializer)
