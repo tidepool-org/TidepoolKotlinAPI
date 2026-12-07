@@ -1,6 +1,7 @@
 package org.tidepool.sdk.model.data
 
 import org.tidepool.sdk.model.Association
+import org.tidepool.sdk.model.BloodGlucose
 import kotlin.time.Instant
 import java.util.TimeZone
 import kotlin.time.Duration
@@ -27,10 +28,10 @@ data class DosingDecisionData(
     val requestedBolus: RequestedBolus? = null,
     val scheduleTimeZoneOffset: Int? = null,
     val units: Units = Units(),
-    val smbg: BloodGlucose? = null,
-    val bgHistorical: List<BloodGlucose>? = null,
-    val bgForecast: List<BloodGlucose>? = null,
-    val bgTargetSchedule: List<org.tidepool.sdk.model.BloodGlucose.StartTarget>? = null,
+    val smbg: GlucoseValue? = null,
+    val bgHistorical: List<GlucoseValue>? = null,
+    val bgForecast: List<GlucoseValue>? = null,
+    val bgTargetSchedule: List<BloodGlucose.StartTarget>? = null,
     val food: Food? = null,
     val originalFood: Food? = null,
     val warnings: List<Issue>? = null,
@@ -58,11 +59,10 @@ data class DosingDecisionData(
 ) {
 
     /**
-     * `smbg`/`bgHistorical`/`bgForecast`'s shape, matching iOS's `{time, value}` rather than
-     * [org.tidepool.sdk.model.BloodGlucose.GlucoseReading]'s `{amount, units, time}`: the unit is
+     * `smbg`/`bgHistorical`/`bgForecast`'s shape, matching iOS's `{time, value}`: the unit is
      * declared once, in [Units.bg], not per reading.
      */
-    data class BloodGlucose(
+    data class GlucoseValue(
         val time: Instant? = null,
         val value: Double,
     )
@@ -104,8 +104,7 @@ data class DosingDecisionData(
     )
     
     data class Units(
-        val bg: org.tidepool.sdk.model.BloodGlucose.Units =
-            org.tidepool.sdk.model.BloodGlucose.Units.MilligramsPerDeciliter,
+        val bg: BloodGlucose.Units = BloodGlucose.Units.MilligramsPerDeciliter,
         val carb: Carb = Carb.Exchanges,
         val insulin: Insulin = Insulin.Units,
     ) {

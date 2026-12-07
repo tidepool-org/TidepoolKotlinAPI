@@ -96,20 +96,33 @@ data class DosingDecisionDataEntity(
     timeZoneOffset = timeZoneOffset,
 )
 
-fun DosingDecisionDataDto.toEntity(): DosingDecisionDataEntity {
-    val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-        isLenient = true
-        explicitNulls = false
-        classDiscriminator =
-            "__type"  // Use different discriminator to avoid conflict with 'type' property
-        serializersModule = SerializersModule {
-            contextual(Instant::class, InstantSerializer)
-            contextual(TimeZone::class, TimeZoneSerializer)
-            // Configure BaseData polymorphism
-        }
+/**
+ * The single configuration both [toEntity] and [toDto] use, so encoding and decoding cannot
+ * drift apart.
+ *
+ * `explicitNulls = false` is what lets the nested types decode again: several of them (e.g.
+ * `BloodGlucoseDto.StartTargetDto`) have nullable fields with no default, so a null the encoder
+ * omitted would otherwise throw `MissingFieldException` on the way back in. The serializers
+ * module has to be shared for the same reason: the `@Contextual Instant` fields, such as
+ * [DosingDecisionDataDto.GlucoseValueDto.time], must resolve to the same [InstantSerializer]
+ * reading as they did writing.
+ */
+private val dosingDecisionJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+    isLenient = true
+    explicitNulls = false
+    classDiscriminator =
+        "__type"  // Use different discriminator to avoid conflict with 'type' property
+    serializersModule = SerializersModule {
+        contextual(Instant::class, InstantSerializer)
+        contextual(TimeZone::class, TimeZoneSerializer)
+        // Configure BaseData polymorphism
     }
+}
+
+fun DosingDecisionDataDto.toEntity(): DosingDecisionDataEntity {
+    val json = dosingDecisionJson
 
     return DosingDecisionDataEntity(
         id = id,
@@ -145,12 +158,6 @@ fun DosingDecisionDataDto.toEntity(): DosingDecisionDataEntity {
     )
 }
 
-// Decodes the new gap A columns: their nested types (e.g. BloodGlucoseDto.StartTargetDto) have
-// nullable fields with no default, so a value encoded with explicitNulls = false (toEntity()'s
-// json above) needs the same leniency to decode back, or a null field it omitted throws
-// MissingFieldException.
-private val lenientJson = Json { explicitNulls = false }
-
 fun DosingDecisionDataEntity.toDto() = DosingDecisionDataDto(
     id = id,
     type = Json.decodeFromString(type),
@@ -180,28 +187,32 @@ fun DosingDecisionDataEntity.toDto() = DosingDecisionDataDto(
     units = Json.decodeFromString(units),
     smbg = smbg
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<DosingDecisionDataDto.BloodGlucoseDto>(it) },
+        ?.let { dosingDecisionJson.decodeFromString<DosingDecisionDataDto.GlucoseValueDto>(it) },
     bgHistorical = bgHistorical
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.BloodGlucoseDto>>(it) },
+        ?.let {
+            dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.GlucoseValueDto>>(it)
+        },
     bgForecast = bgForecast
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.BloodGlucoseDto>>(it) },
+        ?.let {
+            dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.GlucoseValueDto>>(it)
+        },
     bgTargetSchedule = bgTargetSchedule
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<List<BloodGlucoseDto.StartTargetDto>>(it) },
+        ?.let { dosingDecisionJson.decodeFromString<List<BloodGlucoseDto.StartTargetDto>>(it) },
     food = food
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
+        ?.let { dosingDecisionJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
     originalFood = originalFood
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
+        ?.let { dosingDecisionJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
     warnings = warnings
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
+        ?.let { dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
     errors = errors
         ?.takeUnless { it == "null" }
-        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
+        ?.let { dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
     origin = origin?.takeUnless { it == "null" }?.let { Json.decodeFromString<OriginDto>(it) },
     payload = payload
         ?.takeUnless { it == "null" }

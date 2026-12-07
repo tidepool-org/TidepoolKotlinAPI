@@ -27,7 +27,7 @@ class DosingDecisionDataDtoTest {
     fun `smbg sends only time and value, not amount or units`() {
         val decision = DosingDecisionDataDto(
             reason = "loop",
-            smbg = DosingDecisionDataDto.BloodGlucoseDto(
+            smbg = DosingDecisionDataDto.GlucoseValueDto(
                 time = Instant.fromEpochSeconds(100),
                 value = 120.0,
             ),
@@ -118,13 +118,27 @@ class DosingDecisionDataDtoTest {
         assertFalse("errors" in encoded)
     }
 
+    /**
+     * Every `time` here is set on purpose: production always sets them, and they are the only
+     * `@Contextual Instant` fields in these columns, so omitting them would leave the contextual
+     * path through the entity's `Json` untested.
+     */
     @Test
     fun `the eight new dosing decision fields round-trip through the outbox entity`() {
+        val smbgTime = Instant.fromEpochSeconds(100)
+        val historicalTime = Instant.fromEpochSeconds(200)
+        val forecastTime = Instant.fromEpochSeconds(300)
+        val foodTime = Instant.fromEpochSeconds(400)
+        val originalFoodTime = Instant.fromEpochSeconds(500)
         val decision = DosingDecisionDataDto(
             reason = "loop",
-            smbg = DosingDecisionDataDto.BloodGlucoseDto(value = 100.0),
-            bgHistorical = listOf(DosingDecisionDataDto.BloodGlucoseDto(value = 95.0)),
-            bgForecast = listOf(DosingDecisionDataDto.BloodGlucoseDto(value = 110.0)),
+            smbg = DosingDecisionDataDto.GlucoseValueDto(time = smbgTime, value = 100.0),
+            bgHistorical = listOf(
+                DosingDecisionDataDto.GlucoseValueDto(time = historicalTime, value = 95.0),
+            ),
+            bgForecast = listOf(
+                DosingDecisionDataDto.GlucoseValueDto(time = forecastTime, value = 110.0),
+            ),
             bgTargetSchedule = listOf(
                 org.tidepool.sdk.dto.BloodGlucoseDto.StartTargetDto(
                     start = 0L,
@@ -135,9 +149,11 @@ class DosingDecisionDataDtoTest {
                 ),
             ),
             food = DosingDecisionDataDto.FoodDto(
+                time = foodTime,
                 nutrition = FoodDataDto.NutritionDto(carbohydrate = FoodDataDto.CarbohydrateDto(net = 30.0)),
             ),
             originalFood = DosingDecisionDataDto.FoodDto(
+                time = originalFoodTime,
                 nutrition = FoodDataDto.NutritionDto(carbohydrate = FoodDataDto.CarbohydrateDto(net = 45.0)),
             ),
             warnings = listOf(DosingDecisionDataDto.IssueDto(id = "pumpStatusStale")),
@@ -147,11 +163,16 @@ class DosingDecisionDataDtoTest {
         val read = decision.toEntity().toDto()
 
         assertEquals(100.0, read.smbg?.value)
+        assertEquals(smbgTime, read.smbg?.time)
         assertEquals(listOf(95.0), read.bgHistorical?.map { it.value })
+        assertEquals(listOf(historicalTime), read.bgHistorical?.map { it.time })
         assertEquals(listOf(110.0), read.bgForecast?.map { it.value })
+        assertEquals(listOf(forecastTime), read.bgForecast?.map { it.time })
         assertEquals(80.0, read.bgTargetSchedule?.single()?.low)
         assertEquals(30.0, read.food?.nutrition?.carbohydrate?.net)
+        assertEquals(foodTime, read.food?.time)
         assertEquals(45.0, read.originalFood?.nutrition?.carbohydrate?.net)
+        assertEquals(originalFoodTime, read.originalFood?.time)
         assertEquals("pumpStatusStale", read.warnings?.single()?.id)
         assertEquals("value", read.errors?.single()?.metadata?.get("key"))
     }

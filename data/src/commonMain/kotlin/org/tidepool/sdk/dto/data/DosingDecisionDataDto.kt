@@ -55,13 +55,13 @@ data class DosingDecisionDataDto(
     @SerialName("units")
     val units: UnitsDto = UnitsDto(),
     @SerialName("smbg")
-    val smbg: BloodGlucoseDto? = null,
+    val smbg: GlucoseValueDto? = null,
     @SerialName("bgHistorical")
-    val bgHistorical: List<BloodGlucoseDto>? = null,
+    val bgHistorical: List<GlucoseValueDto>? = null,
     @SerialName("bgForecast")
-    val bgForecast: List<BloodGlucoseDto>? = null,
+    val bgForecast: List<GlucoseValueDto>? = null,
     @SerialName("bgTargetSchedule")
-    val bgTargetSchedule: List<org.tidepool.sdk.dto.BloodGlucoseDto.StartTargetDto>? = null,
+    val bgTargetSchedule: List<BloodGlucoseDto.StartTargetDto>? = null,
     @SerialName("food")
     val food: FoodDto? = null,
     @SerialName("originalFood")
@@ -77,12 +77,11 @@ data class DosingDecisionDataDto(
 ) : BaseDataDto() {
 
     /**
-     * `smbg`/`bgHistorical`/`bgForecast`'s shape, matching iOS's `{time, value}` rather than
-     * [org.tidepool.sdk.dto.BloodGlucoseDto.GlucoseReadingDto]'s `{amount, units, time}`: the unit
-     * is declared once, in [UnitsDto.bg], not per reading.
+     * `smbg`/`bgHistorical`/`bgForecast`'s shape, matching iOS's `{time, value}`: the unit is
+     * declared once, in [UnitsDto.bg], not per reading.
      */
     @Serializable
-    data class BloodGlucoseDto(
+    data class GlucoseValueDto(
         @Contextual
         @SerialName("time")
         val time: Instant? = null,
@@ -154,8 +153,7 @@ data class DosingDecisionDataDto(
     @Serializable
     data class UnitsDto(
         @SerialName("bg")
-        val bg: org.tidepool.sdk.dto.BloodGlucoseDto.UnitsDto =
-            org.tidepool.sdk.dto.BloodGlucoseDto.UnitsDto.MilligramsPerDeciliter,
+        val bg: BloodGlucoseDto.UnitsDto = BloodGlucoseDto.UnitsDto.MilligramsPerDeciliter,
         @SerialName("carb")
         val carb: CarbDto = CarbDto.Exchanges,
         @SerialName("insulin")
@@ -212,12 +210,12 @@ internal fun BloodGlucose.Units.toDto() = when (this) {
     BloodGlucose.Units.MillimolesPerLiter     -> BloodGlucoseDto.UnitsDto.MillimolesPerLiter
 }
 
-fun DosingDecisionDataDto.BloodGlucoseDto.toDomain() = DosingDecisionData.BloodGlucose(
+fun GlucoseValueDto.toDomain() = DosingDecisionData.GlucoseValue(
     time = time,
     value = value,
 )
 
-fun DosingDecisionData.BloodGlucose.toDto() = DosingDecisionDataDto.BloodGlucoseDto(
+fun DosingDecisionData.GlucoseValue.toDto() = GlucoseValueDto(
     time = time,
     value = value,
 )

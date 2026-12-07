@@ -208,9 +208,9 @@ class DataRepositoryImplUploadTest {
             DosingDecisionData(
                 id = "dd-1",
                 reason = "loop",
-                smbg = DosingDecisionData.BloodGlucose(value = 100.0),
-                bgHistorical = listOf(DosingDecisionData.BloodGlucose(value = 95.0)),
-                bgForecast = listOf(DosingDecisionData.BloodGlucose(value = 110.0)),
+                smbg = DosingDecisionData.GlucoseValue(value = 100.0),
+                bgHistorical = listOf(DosingDecisionData.GlucoseValue(value = 95.0)),
+                bgForecast = listOf(DosingDecisionData.GlucoseValue(value = 110.0)),
                 food = DosingDecisionData.Food(
                     nutrition = FoodData.Nutrition(carbohydrate = FoodData.Carbohydrate(net = 30.0)),
                 ),
