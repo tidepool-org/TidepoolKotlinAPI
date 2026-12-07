@@ -202,7 +202,7 @@ class DataRepositoryImplUploadTest {
     }
 
     @Test
-    fun `gap A and B fields reach the uploaded HTTP body`() = runTest {
+    fun `dosing decision glucose, food and issue fields reach the uploaded HTTP body`() = runTest {
         val repository = repository()
         repository.cache(
             DosingDecisionData(
