@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 import kotlinx.serialization.json.Json
 import org.tidepool.sdk.dto.AssociationDto
 import org.tidepool.sdk.dto.BloodGlucoseDto
+import org.tidepool.sdk.dto.data.InsulinFormulationDto
 import org.tidepool.sdk.dto.data.OriginDto
 import org.tidepool.sdk.dto.data.PumpSettingsDataDto
 import kotlin.time.Instant
@@ -189,7 +190,7 @@ fun PumpSettingsDataEntity.toDto() = PumpSettingsDataDto(
     hardwareVersion = hardwareVersion,
     insulinFormulation = insulinFormulation
         ?.takeUnless { it == "null" }
-        ?.let { Json.decodeFromString<PumpSettingsDataDto.InsulinFormulationDto>(it) },
+        ?.let { Json.decodeFromString<InsulinFormulationDto>(it) },
     insulinModel = insulinModel
         ?.takeUnless { it == "null" }
         ?.let { Json.decodeFromString<PumpSettingsDataDto.InsulinModelDto>(it) },

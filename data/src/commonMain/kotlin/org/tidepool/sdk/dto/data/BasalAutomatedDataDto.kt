@@ -51,6 +51,8 @@ data class BasalAutomatedDataDto(
     val payload: PayloadDto? = null,
     @SerialName("suppressed")
     val suppressed: SuppressedDto? = null,
+    @SerialName("insulinFormulation")
+    val insulinFormulation: InsulinFormulationDto? = null,
 ) : BaseDataDto() {
     @Serializable
     data class PayloadDto(
@@ -110,6 +112,7 @@ fun BasalAutomatedDataDto.toDomain(): BasalAutomatedData = BasalAutomatedData(
     origin = origin?.toDomain(),
     payload = payload?.toDomain(),
     suppressed = suppressed?.toDomain(),
+    insulinFormulation = insulinFormulation?.toDomain(),
 )
 
 fun BasalAutomatedDataDto.DeliveryTypeDto.toDomain(): BasalAutomatedData.DeliveryType = when (this) {
@@ -140,6 +143,7 @@ fun BasalAutomatedData.toDto(): BasalAutomatedDataDto = BasalAutomatedDataDto(
     origin = origin?.toDto(),
     payload = payload?.toDto(),
     suppressed = suppressed?.toDto(),
+    insulinFormulation = insulinFormulation?.toDto(),
 )
 
 fun BasalAutomatedData.DeliveryType.toDto(): BasalAutomatedDataDto.DeliveryTypeDto = when (this) {

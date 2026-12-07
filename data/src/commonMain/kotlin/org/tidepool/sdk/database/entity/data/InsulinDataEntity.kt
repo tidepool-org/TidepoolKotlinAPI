@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 import kotlinx.serialization.json.Json
 import org.tidepool.sdk.dto.AssociationDto
 import org.tidepool.sdk.dto.data.InsulinDataDto
+import org.tidepool.sdk.dto.data.InsulinFormulationDto
 import org.tidepool.sdk.dto.data.OriginDto
 import kotlin.time.Instant
 import java.util.TimeZone
@@ -48,6 +49,10 @@ data class InsulinDataEntity(
     // DataRepositoryImpl), as for basal and food data.
     @ColumnInfo(name = "origin")
     var origin: String? = null, // JSON string
+    @ColumnInfo(name = "insulin_formulation")
+    var insulinFormulation: String? = null, // JSON string
+    @ColumnInfo(name = "payload")
+    var payload: String? = null, // JSON string
 ) : BaseDataEntity(
     id = id,
     type = type,
@@ -79,6 +84,8 @@ fun InsulinDataDto.toEntity() = InsulinDataEntity(
     dose = Json.encodeToString(dose),
     site = site,
     origin = origin?.let { Json.encodeToString(it) },
+    insulinFormulation = formulation?.let { Json.encodeToString(it) },
+    payload = payload?.let { Json.encodeToString(it) },
 )
 
 fun InsulinDataEntity.toDto() = InsulinDataDto(
@@ -105,4 +112,10 @@ fun InsulinDataEntity.toDto() = InsulinDataDto(
     origin = origin
         ?.takeUnless { it == "null" }
         ?.let { Json.decodeFromString<OriginDto>(it) },
+    formulation = insulinFormulation
+        ?.takeUnless { it == "null" }
+        ?.let { Json.decodeFromString<InsulinFormulationDto>(it) },
+    payload = payload
+        ?.takeUnless { it == "null" }
+        ?.let { Json.decodeFromString<InsulinDataDto.PayloadDto>(it) },
 )

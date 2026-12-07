@@ -174,38 +174,6 @@ data class PumpSettingsDataDto(
         }
     }
 
-    /** TidepoolKit's `TInsulinDatum.Formulation`: `{"simple": {"actingType": "rapid", "brand": "Fiasp"}}`. */
-    @Serializable
-    data class InsulinFormulationDto(
-        @SerialName("name")
-        val name: String? = null,
-        @SerialName("simple")
-        val simple: SimpleDto? = null,
-    ) {
-        @Serializable
-        data class SimpleDto(
-            @SerialName("actingType")
-            val actingType: ActingTypeDto? = null,
-            @SerialName("brand")
-            val brand: String? = null,
-        ) {
-            @Serializable
-            enum class ActingTypeDto {
-                @SerialName("rapid")
-                Rapid,
-
-                @SerialName("short")
-                Short,
-
-                @SerialName("intermediate")
-                Intermediate,
-
-                @SerialName("long")
-                Long,
-            }
-        }
-    }
-
     @Serializable
     data class OverridePresetDto(
         @SerialName("abbreviation")
@@ -391,7 +359,9 @@ internal fun BloodGlucose.Target.toDto() = BloodGlucoseDto.TargetDto(
     range = range,
 )
 
-private fun BloodGlucoseDto.StartTargetDto.toDomain() = BloodGlucose.StartTarget(
+// Internal rather than private: DosingDecisionDataDto.kt reuses these for bgTargetSchedule,
+// which shares this schedule-entry shape.
+internal fun BloodGlucoseDto.StartTargetDto.toDomain() = BloodGlucose.StartTarget(
     start = start?.milliseconds,
     low = low,
     high = high,
@@ -399,7 +369,7 @@ private fun BloodGlucoseDto.StartTargetDto.toDomain() = BloodGlucose.StartTarget
     range = range,
 )
 
-private fun BloodGlucose.StartTarget.toDto() = BloodGlucoseDto.StartTargetDto(
+internal fun BloodGlucose.StartTarget.toDto() = BloodGlucoseDto.StartTargetDto(
     start = start?.inWholeMilliseconds,
     low = low,
     high = high,
@@ -433,43 +403,6 @@ private fun PumpSettingsData.InsulinModel.ModelType.toDto(): PumpSettingsDataDto
     PumpSettingsData.InsulinModel.ModelType.Walsh -> PumpSettingsDataDto.InsulinModelDto.ModelTypeDto.Walsh
 }
 
-private fun PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.toDomain():
-    PumpSettingsData.InsulinFormulation.Simple.ActingType = when (this) {
-    PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Rapid -> PumpSettingsData.InsulinFormulation.Simple.ActingType.Rapid
-    PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Short -> PumpSettingsData.InsulinFormulation.Simple.ActingType.Short
-    PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Intermediate ->
-        PumpSettingsData.InsulinFormulation.Simple.ActingType.Intermediate
-    PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Long -> PumpSettingsData.InsulinFormulation.Simple.ActingType.Long
-}
-
-private fun PumpSettingsData.InsulinFormulation.Simple.ActingType.toDto():
-    PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto = when (this) {
-    PumpSettingsData.InsulinFormulation.Simple.ActingType.Rapid -> PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Rapid
-    PumpSettingsData.InsulinFormulation.Simple.ActingType.Short -> PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Short
-    PumpSettingsData.InsulinFormulation.Simple.ActingType.Intermediate ->
-        PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Intermediate
-    PumpSettingsData.InsulinFormulation.Simple.ActingType.Long -> PumpSettingsDataDto.InsulinFormulationDto.SimpleDto.ActingTypeDto.Long
-}
-
-private fun PumpSettingsDataDto.InsulinFormulationDto.toDomain() = PumpSettingsData.InsulinFormulation(
-    name = name,
-    simple = simple?.let { simple ->
-        PumpSettingsData.InsulinFormulation.Simple(
-            actingType = simple.actingType?.toDomain(),
-            brand = simple.brand,
-        )
-    },
-)
-
-private fun PumpSettingsData.InsulinFormulation.toDto() = PumpSettingsDataDto.InsulinFormulationDto(
-    name = name,
-    simple = simple?.let { simple ->
-        PumpSettingsDataDto.InsulinFormulationDto.SimpleDto(
-            actingType = simple.actingType?.toDto(),
-            brand = simple.brand,
-        )
-    },
-)
 
 private fun PumpSettingsDataDto.InsulinModelDto.toDomain() = PumpSettingsData.InsulinModel(
     modelType = modelType?.toDomain(),

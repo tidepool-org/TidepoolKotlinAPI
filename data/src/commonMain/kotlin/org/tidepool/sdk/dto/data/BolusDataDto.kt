@@ -47,10 +47,20 @@ data class BolusDataDto(
     val expectedNormal: Double? = null,
     @SerialName("origin")
     val origin: OriginDto? = null,
+    @SerialName("insulinFormulation")
+    val insulinFormulation: InsulinFormulationDto? = null,
+    @SerialName("payload")
+    val payload: PayloadDto? = null,
 ) : BaseDataDto() {
-    
-    val insulinFormulation: Nothing
-        get() = TODO("schema \"formulation.v1\" not implemented")
+
+    @Serializable
+    data class PayloadDto(
+        @SerialName("syncIdentifier")
+        val syncIdentifier: String,
+        /** Milliseconds. */
+        @SerialName("duration")
+        val duration: Long? = null,
+    )
 }
 
 @Serializable
@@ -101,6 +111,18 @@ fun BolusDataDto.toDomain(): BolusData = BolusData(
     normal = normal,
     expectedNormal = expectedNormal,
     origin = origin?.toDomain(),
+    insulinFormulation = insulinFormulation?.toDomain(),
+    payload = payload?.toDomain(),
+)
+
+private fun BolusDataDto.PayloadDto.toDomain() = BolusData.Payload(
+    syncIdentifier = syncIdentifier,
+    duration = duration,
+)
+
+private fun BolusData.Payload.toDto() = BolusDataDto.PayloadDto(
+    syncIdentifier = syncIdentifier,
+    duration = duration,
 )
 
 fun DeliveryContextDto.toDomain(): DeliveryContext = when (this) {
@@ -135,6 +157,8 @@ fun BolusData.toDto(): BolusDataDto = BolusDataDto(
     normal = normal,
     expectedNormal = expectedNormal,
     origin = origin?.toDto(),
+    insulinFormulation = insulinFormulation?.toDto(),
+    payload = payload?.toDto(),
 )
 
 fun DeliveryContext.toDto(): DeliveryContextDto = when (this) {

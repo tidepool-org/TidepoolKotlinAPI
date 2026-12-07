@@ -1,7 +1,6 @@
 package org.tidepool.sdk.model.data
 
 import org.tidepool.sdk.model.Association
-import org.tidepool.sdk.model.BloodGlucose
 import kotlin.time.Instant
 import java.util.TimeZone
 import kotlin.time.Duration
@@ -28,9 +27,14 @@ data class DosingDecisionData(
     val requestedBolus: RequestedBolus? = null,
     val scheduleTimeZoneOffset: Int? = null,
     val units: Units = Units(),
-    val smbg: BloodGlucose.GlucoseReading? = null,
-    val bgHistorical: List<BloodGlucose.GlucoseReading>? = null,
-    val bgForecast: List<BloodGlucose.GlucoseReading>? = null,
+    val smbg: BloodGlucose? = null,
+    val bgHistorical: List<BloodGlucose>? = null,
+    val bgForecast: List<BloodGlucose>? = null,
+    val bgTargetSchedule: List<org.tidepool.sdk.model.BloodGlucose.StartTarget>? = null,
+    val food: Food? = null,
+    val originalFood: Food? = null,
+    val warnings: List<Issue>? = null,
+    val errors: List<Issue>? = null,
     /**
      * Where the decision came from. Uploading a datum with the same origin id replaces the
      * earlier one (the data set deduplicates by origin), and a queued deletion selects it by
@@ -52,17 +56,28 @@ data class DosingDecisionData(
     timeZone = timeZone,
     timeZoneOffset = timeZoneOffset,
 ) {
-    
-    val originalFood: Nothing
-        get() = TODO("backing object not implemented")
-    val food: Nothing
-        get() = TODO("backing object not implemented")
-    val bgTargetSchedule: Nothing
-        get() = TODO("schema \"targetstart.v1\" not implemented")
-    val warnings: Nothing
-        get() = TODO("schema \"issue.v1\" not implemented")
-    val errors: Nothing
-        get() = TODO("schema \"issue.v1\" not implemented")
+
+    /**
+     * `smbg`/`bgHistorical`/`bgForecast`'s shape, matching iOS's `{time, value}` rather than
+     * [org.tidepool.sdk.model.BloodGlucose.GlucoseReading]'s `{amount, units, time}`: the unit is
+     * declared once, in [Units.bg], not per reading.
+     */
+    data class BloodGlucose(
+        val time: Instant? = null,
+        val value: Double,
+    )
+
+    /** `food`/`originalFood`'s shape: schema `food.v1`'s subset `TDosingDecisionDatum` sends. */
+    data class Food(
+        val time: Instant? = null,
+        val nutrition: FoodData.Nutrition? = null,
+    )
+
+    /** `warnings`/`errors`' shape: schema `issue.v1`. */
+    data class Issue(
+        val id: String,
+        val metadata: Map<String, String>? = null,
+    )
 
     data class CarbsOnBoard(
         val time: Instant? = null,
@@ -89,7 +104,8 @@ data class DosingDecisionData(
     )
     
     data class Units(
-        val bg: BloodGlucose.Units = BloodGlucose.Units.MilligramsPerDeciliter,
+        val bg: org.tidepool.sdk.model.BloodGlucose.Units =
+            org.tidepool.sdk.model.BloodGlucose.Units.MilligramsPerDeciliter,
         val carb: Carb = Carb.Exchanges,
         val insulin: Insulin = Insulin.Units,
     ) {

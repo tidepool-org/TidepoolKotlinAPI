@@ -55,28 +55,60 @@ data class DosingDecisionDataDto(
     @SerialName("units")
     val units: UnitsDto = UnitsDto(),
     @SerialName("smbg")
-    val smbg: BloodGlucoseDto.GlucoseReadingDto? = null,
+    val smbg: BloodGlucoseDto? = null,
     @SerialName("bgHistorical")
-    val bgHistorical: List<BloodGlucoseDto.GlucoseReadingDto>? = null,
+    val bgHistorical: List<BloodGlucoseDto>? = null,
     @SerialName("bgForecast")
-    val bgForecast: List<BloodGlucoseDto.GlucoseReadingDto>? = null,
+    val bgForecast: List<BloodGlucoseDto>? = null,
+    @SerialName("bgTargetSchedule")
+    val bgTargetSchedule: List<org.tidepool.sdk.dto.BloodGlucoseDto.StartTargetDto>? = null,
+    @SerialName("food")
+    val food: FoodDto? = null,
+    @SerialName("originalFood")
+    val originalFood: FoodDto? = null,
+    @SerialName("warnings")
+    val warnings: List<IssueDto>? = null,
+    @SerialName("errors")
+    val errors: List<IssueDto>? = null,
     @SerialName("origin")
     val origin: OriginDto? = null,
     @SerialName("payload")
     val payload: PayloadDto? = null,
 ) : BaseDataDto() {
-    
-    val originalFood: Nothing
-        get() = TODO("backing object not implemented")
-    val food: Nothing
-        get() = TODO("backing object not implemented")
-    val bgTargetSchedule: Nothing
-        get() = TODO("schema \"targetstart.v1\" not implemented")
-    val warnings: Nothing
-        get() = TODO("schema \"issue.v1\" not implemented")
-    val errors: Nothing
-        get() = TODO("schema \"issue.v1\" not implemented")
-    
+
+    /**
+     * `smbg`/`bgHistorical`/`bgForecast`'s shape, matching iOS's `{time, value}` rather than
+     * [org.tidepool.sdk.dto.BloodGlucoseDto.GlucoseReadingDto]'s `{amount, units, time}`: the unit
+     * is declared once, in [UnitsDto.bg], not per reading.
+     */
+    @Serializable
+    data class BloodGlucoseDto(
+        @Contextual
+        @SerialName("time")
+        val time: Instant? = null,
+        @SerialName("value")
+        val value: Double,
+    )
+
+    /** `food`/`originalFood`'s shape: schema `food.v1`'s subset `TDosingDecisionDatum` sends. */
+    @Serializable
+    data class FoodDto(
+        @Contextual
+        @SerialName("time")
+        val time: Instant? = null,
+        @SerialName("nutrition")
+        val nutrition: FoodDataDto.NutritionDto? = null,
+    )
+
+    /** `warnings`/`errors`' shape: schema `issue.v1`. */
+    @Serializable
+    data class IssueDto(
+        @SerialName("id")
+        val id: String,
+        @SerialName("metadata")
+        val metadata: Map<String, String>? = null,
+    )
+
     @Serializable
     data class CarbsOnBoardDto(
         @Contextual
@@ -122,7 +154,8 @@ data class DosingDecisionDataDto(
     @Serializable
     data class UnitsDto(
         @SerialName("bg")
-        val bg: BloodGlucoseDto.UnitsDto = BloodGlucoseDto.UnitsDto.MilligramsPerDeciliter,
+        val bg: org.tidepool.sdk.dto.BloodGlucoseDto.UnitsDto =
+            org.tidepool.sdk.dto.BloodGlucoseDto.UnitsDto.MilligramsPerDeciliter,
         @SerialName("carb")
         val carb: CarbDto = CarbDto.Exchanges,
         @SerialName("insulin")
@@ -179,6 +212,36 @@ internal fun BloodGlucose.Units.toDto() = when (this) {
     BloodGlucose.Units.MillimolesPerLiter     -> BloodGlucoseDto.UnitsDto.MillimolesPerLiter
 }
 
+fun DosingDecisionDataDto.BloodGlucoseDto.toDomain() = DosingDecisionData.BloodGlucose(
+    time = time,
+    value = value,
+)
+
+fun DosingDecisionData.BloodGlucose.toDto() = DosingDecisionDataDto.BloodGlucoseDto(
+    time = time,
+    value = value,
+)
+
+fun DosingDecisionDataDto.FoodDto.toDomain() = DosingDecisionData.Food(
+    time = time,
+    nutrition = nutrition?.toDomain(),
+)
+
+fun DosingDecisionData.Food.toDto() = DosingDecisionDataDto.FoodDto(
+    time = time,
+    nutrition = nutrition?.toDto(),
+)
+
+fun DosingDecisionDataDto.IssueDto.toDomain() = DosingDecisionData.Issue(
+    id = id,
+    metadata = metadata,
+)
+
+fun DosingDecisionData.Issue.toDto() = DosingDecisionDataDto.IssueDto(
+    id = id,
+    metadata = metadata?.takeUnless { it.isEmpty() },
+)
+
 fun CarbsOnBoardDto.toDomain() = DosingDecisionData.CarbsOnBoard(
     time = time,
     amount = amount,
@@ -213,6 +276,11 @@ fun DosingDecisionDataDto.toDomain(): DosingDecisionData = DosingDecisionData(
     smbg = smbg?.toDomain(),
     bgHistorical = bgHistorical?.map { it.toDomain() },
     bgForecast = bgForecast?.map { it.toDomain() },
+    bgTargetSchedule = bgTargetSchedule?.map { it.toDomain() },
+    food = food?.toDomain(),
+    originalFood = originalFood?.toDomain(),
+    warnings = warnings?.map { it.toDomain() },
+    errors = errors?.map { it.toDomain() },
     origin = origin?.toDomain(),
     payload = payload?.toDomain(),
 )
@@ -241,6 +309,11 @@ fun DosingDecisionData.toDto(): DosingDecisionDataDto = DosingDecisionDataDto(
     smbg = smbg?.toDto(),
     bgHistorical = bgHistorical?.map { it.toDto() },
     bgForecast = bgForecast?.map { it.toDto() },
+    bgTargetSchedule = bgTargetSchedule?.map { it.toDto() },
+    food = food?.toDto(),
+    originalFood = originalFood?.toDto(),
+    warnings = warnings?.map { it.toDto() },
+    errors = errors?.map { it.toDto() },
     origin = origin?.toDto(),
     payload = payload?.toDto(),
 )

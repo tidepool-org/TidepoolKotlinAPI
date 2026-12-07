@@ -40,10 +40,20 @@ data class InsulinDataDto(
     val site: String?,
     @SerialName("origin")
     val origin: OriginDto? = null,
+    @SerialName("formulation")
+    val formulation: InsulinFormulationDto? = null,
+    @SerialName("payload")
+    val payload: PayloadDto? = null,
 ) : BaseDataDto() {
-    
-    val formulation: Nothing
-        get() = TODO("schema \"formulation.v1\" not implemented")
+
+    @Serializable
+    data class PayloadDto(
+        @SerialName("syncIdentifier")
+        val syncIdentifier: String,
+        /** Milliseconds. */
+        @SerialName("duration")
+        val duration: Long? = null,
+    )
 }
 
 fun InsulinDataDto.toDomain(): InsulinData = InsulinData(
@@ -62,6 +72,18 @@ fun InsulinDataDto.toDomain(): InsulinData = InsulinData(
     dose = dose.toDomain(),
     site = site,
     origin = origin?.toDomain(),
+    formulation = formulation?.toDomain(),
+    payload = payload?.toDomain(),
+)
+
+private fun InsulinDataDto.PayloadDto.toDomain() = InsulinData.Payload(
+    syncIdentifier = syncIdentifier,
+    duration = duration,
+)
+
+private fun InsulinData.Payload.toDto() = InsulinDataDto.PayloadDto(
+    syncIdentifier = syncIdentifier,
+    duration = duration,
 )
 
 fun InsulinData.toDto(): InsulinDataDto = InsulinDataDto(
@@ -80,4 +102,6 @@ fun InsulinData.toDto(): InsulinDataDto = InsulinDataDto(
     dose = dose.toDto(),
     site = site,
     origin = origin?.toDto(),
+    formulation = formulation?.toDto(),
+    payload = payload?.toDto(),
 )

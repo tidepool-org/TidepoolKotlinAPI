@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import kotlinx.serialization.json.Json
 import org.tidepool.sdk.dto.data.BasalAutomatedDataDto
+import org.tidepool.sdk.dto.data.InsulinFormulationDto
 import org.tidepool.sdk.dto.data.OriginDto
 import kotlin.time.Instant
 import java.util.TimeZone
@@ -59,6 +60,8 @@ data class BasalAutomatedDataEntity(
     var payload: String? = null, // JSON string
     @ColumnInfo(name = "suppressed")
     var suppressed: String? = null, // JSON string
+    @ColumnInfo(name = "insulin_formulation")
+    var insulinFormulation: String? = null, // JSON string
 ) : BaseDataEntity(
     id = id,
     type = type,
@@ -95,6 +98,7 @@ fun BasalAutomatedDataDto.toEntity() = BasalAutomatedDataEntity(
     origin = origin?.let { Json.encodeToString(it) },
     payload = payload?.let { Json.encodeToString(it) },
     suppressed = suppressed?.let { Json.encodeToString(it) },
+    insulinFormulation = insulinFormulation?.let { Json.encodeToString(it) },
 )
 
 fun BasalAutomatedDataEntity.toDto() = BasalAutomatedDataDto(
@@ -126,4 +130,7 @@ fun BasalAutomatedDataEntity.toDto() = BasalAutomatedDataDto(
     suppressed = suppressed
         ?.takeUnless { it == "null" }
         ?.let { Json.decodeFromString<BasalAutomatedDataDto.SuppressedDto>(it) },
+    insulinFormulation = insulinFormulation
+        ?.takeUnless { it == "null" }
+        ?.let { Json.decodeFromString<InsulinFormulationDto>(it) },
 )

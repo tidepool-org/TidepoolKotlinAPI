@@ -8,6 +8,7 @@ import kotlinx.serialization.modules.SerializersModule
 import org.tidepool.sdk.deserialization.InstantSerializer
 import org.tidepool.sdk.deserialization.TimeZoneSerializer
 import org.tidepool.sdk.dto.AssociationDto
+import org.tidepool.sdk.dto.BloodGlucoseDto
 import org.tidepool.sdk.dto.data.DosingDecisionDataDto
 import org.tidepool.sdk.dto.data.OriginDto
 import kotlin.time.Instant
@@ -58,6 +59,22 @@ data class DosingDecisionDataEntity(
     var scheduleTimeZoneOffset: Int? = null,
     @ColumnInfo(name = "units")
     var units: String = "", // JSON string
+    @ColumnInfo(name = "smbg")
+    var smbg: String? = null, // JSON string
+    @ColumnInfo(name = "bg_historical")
+    var bgHistorical: String? = null, // JSON string
+    @ColumnInfo(name = "bg_forecast")
+    var bgForecast: String? = null, // JSON string
+    @ColumnInfo(name = "bg_target_schedule")
+    var bgTargetSchedule: String? = null, // JSON string
+    @ColumnInfo(name = "food")
+    var food: String? = null, // JSON string
+    @ColumnInfo(name = "original_food")
+    var originalFood: String? = null, // JSON string
+    @ColumnInfo(name = "warnings")
+    var warnings: String? = null, // JSON string
+    @ColumnInfo(name = "errors")
+    var errors: String? = null, // JSON string
     // Without it an updated decision can't replace its earlier upload (the data set
     // deduplicates by origin), and a queued deletion can't drop a copy still waiting.
     @ColumnInfo(name = "origin")
@@ -115,10 +132,24 @@ fun DosingDecisionDataDto.toEntity(): DosingDecisionDataEntity {
         requestedBolus = requestedBolus?.let { json.encodeToString(it) },
         scheduleTimeZoneOffset = scheduleTimeZoneOffset,
         units = json.encodeToString(units),
+        smbg = smbg?.let { json.encodeToString(it) },
+        bgHistorical = bgHistorical?.let { json.encodeToString(it) },
+        bgForecast = bgForecast?.let { json.encodeToString(it) },
+        bgTargetSchedule = bgTargetSchedule?.let { json.encodeToString(it) },
+        food = food?.let { json.encodeToString(it) },
+        originalFood = originalFood?.let { json.encodeToString(it) },
+        warnings = warnings?.let { json.encodeToString(it) },
+        errors = errors?.let { json.encodeToString(it) },
         origin = origin?.let { json.encodeToString(it) },
         payload = payload?.let { json.encodeToString(it) },
     )
 }
+
+// Decodes the new gap A columns: their nested types (e.g. BloodGlucoseDto.StartTargetDto) have
+// nullable fields with no default, so a value encoded with explicitNulls = false (toEntity()'s
+// json above) needs the same leniency to decode back, or a null field it omitted throws
+// MissingFieldException.
+private val lenientJson = Json { explicitNulls = false }
 
 fun DosingDecisionDataEntity.toDto() = DosingDecisionDataDto(
     id = id,
@@ -147,6 +178,30 @@ fun DosingDecisionDataEntity.toDto() = DosingDecisionDataDto(
     requestedBolus = requestedBolus?.let { Json.decodeFromString(it) },
     scheduleTimeZoneOffset = scheduleTimeZoneOffset,
     units = Json.decodeFromString(units),
+    smbg = smbg
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<DosingDecisionDataDto.BloodGlucoseDto>(it) },
+    bgHistorical = bgHistorical
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.BloodGlucoseDto>>(it) },
+    bgForecast = bgForecast
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.BloodGlucoseDto>>(it) },
+    bgTargetSchedule = bgTargetSchedule
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<List<BloodGlucoseDto.StartTargetDto>>(it) },
+    food = food
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
+    originalFood = originalFood
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
+    warnings = warnings
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
+    errors = errors
+        ?.takeUnless { it == "null" }
+        ?.let { lenientJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
     origin = origin?.takeUnless { it == "null" }?.let { Json.decodeFromString<OriginDto>(it) },
     payload = payload
         ?.takeUnless { it == "null" }

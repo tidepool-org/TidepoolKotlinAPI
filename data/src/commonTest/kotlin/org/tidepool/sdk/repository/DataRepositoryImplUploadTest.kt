@@ -45,6 +45,9 @@ class DataRepositoryImplUploadTest {
     /** The data types of each request the server received, in order. */
     private val requests = mutableListOf<Set<String>>()
 
+    /** The raw JSON body of each request the server received, in order. */
+    private val requestBodies = mutableListOf<String>()
+
     /** Data types the server rejects with a 400. */
     private val rejectedTypes = mutableSetOf<String>()
 
@@ -198,6 +201,34 @@ class DataRepositoryImplUploadTest {
         assertTrue(requests.isEmpty())
     }
 
+    @Test
+    fun `gap A and B fields reach the uploaded HTTP body`() = runTest {
+        val repository = repository()
+        repository.cache(
+            DosingDecisionData(
+                id = "dd-1",
+                reason = "loop",
+                smbg = DosingDecisionData.BloodGlucose(value = 100.0),
+                bgHistorical = listOf(DosingDecisionData.BloodGlucose(value = 95.0)),
+                bgForecast = listOf(DosingDecisionData.BloodGlucose(value = 110.0)),
+                food = DosingDecisionData.Food(
+                    nutrition = FoodData.Nutrition(carbohydrate = FoodData.Carbohydrate(net = 30.0)),
+                ),
+                warnings = listOf(DosingDecisionData.Issue(id = "pumpStatusStale")),
+            ),
+        )
+
+        repository.uploadCachedData(sessionToken = "token", dataSetId = "data-set")
+
+        val body = requestBodies.single { "dosingDecision" in it }
+        assertTrue("\"smbg\"" in body)
+        assertTrue("\"bgHistorical\"" in body)
+        assertTrue("\"bgForecast\"" in body)
+        assertTrue("\"food\"" in body)
+        assertTrue("\"warnings\"" in body)
+        assertTrue("\"pumpStatusStale\"" in body)
+    }
+
     private suspend fun DataRepositoryImpl.cache(vararg data: BaseData) {
         assertFalse(uploadDataToDataSet(data.toList()).isFailure)
     }
@@ -207,7 +238,9 @@ class DataRepositoryImplUploadTest {
     private fun repository() = DataRepositoryImpl(
         environmentRepository = TestEnvironmentRepository,
         httpClient = HttpClient(MockEngine { request ->
-            val types = Json.parseToJsonElement(request.body.toByteArray().decodeToString())
+            val body = request.body.toByteArray().decodeToString()
+            requestBodies += body
+            val types = Json.parseToJsonElement(body)
                 .jsonArray
                 .map { it.jsonObject.getValue("type").jsonPrimitive.content }
                 .toSet()

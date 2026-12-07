@@ -226,6 +226,70 @@ class OutboxMigrationUnitTest {
     }
 
     @Test
+    fun versionFiveOutboxKeepsQueuedRowsAndGetsTheNewGapABColumns() = runTest {
+        BundledSQLiteDriver().open(databaseFile.absolutePath).apply {
+            VERSION_2_TABLES.forEach { execSQL(it) }
+            execSQL("ALTER TABLE `bolus_data` ADD COLUMN `origin` TEXT")
+            execSQL("ALTER TABLE `insulin_data` ADD COLUMN `origin` TEXT")
+            execSQL("PRAGMA user_version = 3")
+            close()
+        }
+        BundledSQLiteDriver().open(databaseFile.absolutePath).apply {
+            execSQL(
+                "INSERT INTO `bolus_data` (`id`, `type`, `time`, `sub_type`, `delivery_context`, `normal`) " +
+                    "VALUES ('bolus-1', '\"bolus\"', 100, 'normal', 'device', 1.5)"
+            )
+            execSQL(
+                "INSERT INTO `insulin_data` (`id`, `type`, `time`, `dose`, `site`) " +
+                    "VALUES ('insulin-1', '\"insulin\"', 100, '{}', NULL)"
+            )
+            execSQL(
+                "INSERT INTO `basal_automated_data` (`id`, `type`, `time`, `delivery_type`, `duration`, `rate`) " +
+                    "VALUES ('basal-1', '\"basal\"', 100, '\"automated\"', 1800000, 0.5)"
+            )
+            execSQL(
+                "INSERT INTO `dosing_decision_data` (`id`, `type`, `time`, `reason`, `units`) " +
+                    "VALUES ('dosing-decision-1', '\"dosingDecision\"', 100, 'loop', '{}')"
+            )
+            close()
+        }
+
+        val migrated = openCurrentDatabase()
+
+        // Existing rows survive, and the new columns read back null.
+        val bolus = migrated.bolusDataDao().getAll().single()
+        assertEquals("bolus-1", bolus.id)
+        assertEquals(1.5, bolus.normal)
+        assertNull(bolus.insulinFormulation)
+        assertNull(bolus.payload)
+        val insulin = migrated.insulinDataDao().getAll().single()
+        assertNull(insulin.insulinFormulation)
+        assertNull(insulin.payload)
+        val basal = migrated.basalAutomatedDataDao().getAll().single()
+        assertNull(basal.insulinFormulation)
+        val dosingDecision = migrated.dosingDecisionDataDao().getAll().single()
+        assertNull(dosingDecision.smbg)
+        assertNull(dosingDecision.bgHistorical)
+        assertNull(dosingDecision.bgForecast)
+        assertNull(dosingDecision.bgTargetSchedule)
+        assertNull(dosingDecision.food)
+        assertNull(dosingDecision.originalFood)
+        assertNull(dosingDecision.warnings)
+        assertNull(dosingDecision.errors)
+
+        // The new columns are usable.
+        migrated.bolusDataDao().insert(
+            bolus.copy(insulinFormulation = """{"simple":{"actingType":"rapid"}}""", payload = """{"syncIdentifier":"sync-1"}""")
+        )
+        assertEquals(
+            """{"simple":{"actingType":"rapid"}}""",
+            migrated.bolusDataDao().getById("bolus-1")?.insulinFormulation,
+        )
+        migrated.dosingDecisionDataDao().insert(dosingDecision.copy(smbg = """{"value":100.0}"""))
+        assertEquals("""{"value":100.0}""", migrated.dosingDecisionDataDao().getById("dosing-decision-1")?.smbg)
+    }
+
+    @Test
     fun migratedOutboxStoresOriginsAndQueuedDeletions() = runTest {
         createVersionOneDatabase(schema(LAST_VERSION_1))
         insertRows(durationMinutes = true, bolusNormal = true)
