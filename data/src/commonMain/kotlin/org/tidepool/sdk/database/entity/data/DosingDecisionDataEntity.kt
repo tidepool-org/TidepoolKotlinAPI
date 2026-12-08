@@ -97,10 +97,12 @@ data class DosingDecisionDataEntity(
 )
 
 /**
- * The single configuration both [toEntity] and [toDto] use, so encoding and decoding cannot
- * drift apart.
+ * The configuration [toEntity] and [toDto] both use for the columns added in version 6 (smbg,
+ * bgHistorical, bgForecast, bgTargetSchedule, food, originalFood, warnings and errors), so
+ * encoding and decoding those cannot drift apart. The older columns still decode with the default
+ * [Json], and [toEntity] still encodes `recommendedBasal` with it.
  *
- * `explicitNulls = false` is what lets the nested types decode again: several of them (e.g.
+ * `explicitNulls = false` is what lets the new nested types decode again: several of them (e.g.
  * `BloodGlucoseDto.StartTargetDto`) have nullable fields with no default, so a null the encoder
  * omitted would otherwise throw `MissingFieldException` on the way back in. The serializers
  * module has to be shared for the same reason: the `@Contextual Instant` fields, such as

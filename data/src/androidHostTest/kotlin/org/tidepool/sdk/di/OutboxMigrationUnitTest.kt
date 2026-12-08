@@ -226,7 +226,7 @@ class OutboxMigrationUnitTest {
     }
 
     @Test
-    fun versionFiveOutboxKeepsQueuedRowsAndGetsTheNewGapABColumns() = runTest {
+    fun versionFiveOutboxKeepsQueuedRowsAndGetsTheNewVersionSixColumns() = runTest {
         BundledSQLiteDriver().open(databaseFile.absolutePath).apply {
             VERSION_2_TABLES.forEach { execSQL(it) }
             execSQL("ALTER TABLE `bolus_data` ADD COLUMN `origin` TEXT")

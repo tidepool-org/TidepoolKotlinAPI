@@ -298,11 +298,10 @@ private val VERSION_4_TO_VERSION_5 = listOf(
 )
 
 /**
- * Version 6: Tidepool upload parity gaps A, B and E. Dosing decisions gain smbg, bgHistorical,
- * bgForecast, bgTargetSchedule, food, originalFood, warnings and errors; bolus and insulin gain an
- * insulinFormulation and a payload; automated basal gains an insulinFormulation. All 13 columns
- * are nullable, so `explicitNulls = false` lets a queued version 5 row keep decoding: the new
- * keys are simply absent from its stored JSON.
+ * Version 6: the dosing decision and dose fields iOS uploads. Dosing decisions gain smbg,
+ * bgHistorical, bgForecast, bgTargetSchedule, food, originalFood, warnings and errors; bolus and
+ * insulin gain an insulinFormulation and a payload; automated basal gains an insulinFormulation.
+ * All 13 columns are nullable, so a queued version 5 row reads them back as null.
  */
 internal val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
