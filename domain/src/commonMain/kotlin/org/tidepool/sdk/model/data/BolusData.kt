@@ -30,6 +30,8 @@ data class BolusData(
      * one, and a deletion selects it by that id (the data set deduplicates by origin).
      */
     val origin: Origin? = null,
+    val insulinFormulation: InsulinFormulation? = null,
+    val payload: Payload? = null,
 ) : BaseData(
     id = id,
     type = type,
@@ -44,9 +46,12 @@ data class BolusData(
     timeZone = timeZone,
     timeZoneOffset = timeZoneOffset,
 ) {
-    
-    val insulinFormulation: Nothing
-        get() = TODO("schema \"formulation.v1\" not implemented")
+
+    data class Payload(
+        val syncIdentifier: String,
+        /** Milliseconds. */
+        val duration: Long? = null,
+    )
 }
 
 enum class BolusSubtype {

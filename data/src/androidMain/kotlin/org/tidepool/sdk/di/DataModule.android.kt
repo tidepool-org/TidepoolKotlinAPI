@@ -297,8 +297,41 @@ private val VERSION_4_TO_VERSION_5 = listOf(
     "ALTER TABLE `device_event_data_new` RENAME TO `device_event_data`",
 )
 
+/**
+ * Version 6: the dosing decision and dose fields iOS uploads. Dosing decisions gain smbg,
+ * bgHistorical, bgForecast, bgTargetSchedule, food, originalFood, warnings and errors; bolus and
+ * insulin gain an insulinFormulation and a payload; automated basal gains an insulinFormulation.
+ * All 13 columns are nullable, so a queued version 5 row reads them back as null.
+ */
+internal val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        VERSION_5_TO_VERSION_6.forEach { db.execSQL(it) }
+    }
+
+    override fun migrate(connection: SQLiteConnection) {
+        VERSION_5_TO_VERSION_6.forEach { connection.execSQL(it) }
+    }
+}
+
+private val VERSION_5_TO_VERSION_6 = listOf(
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `smbg` TEXT",
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `bg_historical` TEXT",
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `bg_forecast` TEXT",
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `bg_target_schedule` TEXT",
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `food` TEXT",
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `original_food` TEXT",
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `warnings` TEXT",
+    "ALTER TABLE `dosing_decision_data` ADD COLUMN `errors` TEXT",
+    "ALTER TABLE `bolus_data` ADD COLUMN `insulin_formulation` TEXT",
+    "ALTER TABLE `bolus_data` ADD COLUMN `payload` TEXT",
+    "ALTER TABLE `insulin_data` ADD COLUMN `insulin_formulation` TEXT",
+    "ALTER TABLE `insulin_data` ADD COLUMN `payload` TEXT",
+    "ALTER TABLE `basal_automated_data` ADD COLUMN `insulin_formulation` TEXT",
+)
+
 /** Every outbox migration, oldest first. The test opens outboxes with the same list. */
-internal val OUTBOX_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+internal val OUTBOX_MIGRATIONS =
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
 actual fun provideAlertApi(ktorfit: Ktorfit) = ktorfit.createAlertApi()
 actual fun provideAuthorizationApi(ktorfit: Ktorfit) = ktorfit.createAuthorizationApi()

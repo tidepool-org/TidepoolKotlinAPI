@@ -8,6 +8,7 @@ import kotlinx.serialization.modules.SerializersModule
 import org.tidepool.sdk.deserialization.InstantSerializer
 import org.tidepool.sdk.deserialization.TimeZoneSerializer
 import org.tidepool.sdk.dto.AssociationDto
+import org.tidepool.sdk.dto.BloodGlucoseDto
 import org.tidepool.sdk.dto.data.DosingDecisionDataDto
 import org.tidepool.sdk.dto.data.OriginDto
 import kotlin.time.Instant
@@ -58,6 +59,22 @@ data class DosingDecisionDataEntity(
     var scheduleTimeZoneOffset: Int? = null,
     @ColumnInfo(name = "units")
     var units: String = "", // JSON string
+    @ColumnInfo(name = "smbg")
+    var smbg: String? = null, // JSON string
+    @ColumnInfo(name = "bg_historical")
+    var bgHistorical: String? = null, // JSON string
+    @ColumnInfo(name = "bg_forecast")
+    var bgForecast: String? = null, // JSON string
+    @ColumnInfo(name = "bg_target_schedule")
+    var bgTargetSchedule: String? = null, // JSON string
+    @ColumnInfo(name = "food")
+    var food: String? = null, // JSON string
+    @ColumnInfo(name = "original_food")
+    var originalFood: String? = null, // JSON string
+    @ColumnInfo(name = "warnings")
+    var warnings: String? = null, // JSON string
+    @ColumnInfo(name = "errors")
+    var errors: String? = null, // JSON string
     // Without it an updated decision can't replace its earlier upload (the data set
     // deduplicates by origin), and a queued deletion can't drop a copy still waiting.
     @ColumnInfo(name = "origin")
@@ -79,20 +96,35 @@ data class DosingDecisionDataEntity(
     timeZoneOffset = timeZoneOffset,
 )
 
-fun DosingDecisionDataDto.toEntity(): DosingDecisionDataEntity {
-    val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-        isLenient = true
-        explicitNulls = false
-        classDiscriminator =
-            "__type"  // Use different discriminator to avoid conflict with 'type' property
-        serializersModule = SerializersModule {
-            contextual(Instant::class, InstantSerializer)
-            contextual(TimeZone::class, TimeZoneSerializer)
-            // Configure BaseData polymorphism
-        }
+/**
+ * The configuration [toEntity] and [toDto] both use for the columns added in version 6 (smbg,
+ * bgHistorical, bgForecast, bgTargetSchedule, food, originalFood, warnings and errors), so
+ * encoding and decoding those cannot drift apart. The older columns still decode with the default
+ * [Json], and [toEntity] still encodes `recommendedBasal` with it.
+ *
+ * `explicitNulls = false` is what lets the new nested types decode again: several of them (e.g.
+ * `BloodGlucoseDto.StartTargetDto`) have nullable fields with no default, so a null the encoder
+ * omitted would otherwise throw `MissingFieldException` on the way back in. The serializers
+ * module has to be shared for the same reason: the `@Contextual Instant` fields, such as
+ * [DosingDecisionDataDto.GlucoseValueDto.time], must resolve to the same [InstantSerializer]
+ * reading as they did writing.
+ */
+private val dosingDecisionJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+    isLenient = true
+    explicitNulls = false
+    classDiscriminator =
+        "__type"  // Use different discriminator to avoid conflict with 'type' property
+    serializersModule = SerializersModule {
+        contextual(Instant::class, InstantSerializer)
+        contextual(TimeZone::class, TimeZoneSerializer)
+        // Configure BaseData polymorphism
     }
+}
+
+fun DosingDecisionDataDto.toEntity(): DosingDecisionDataEntity {
+    val json = dosingDecisionJson
 
     return DosingDecisionDataEntity(
         id = id,
@@ -115,6 +147,14 @@ fun DosingDecisionDataDto.toEntity(): DosingDecisionDataEntity {
         requestedBolus = requestedBolus?.let { json.encodeToString(it) },
         scheduleTimeZoneOffset = scheduleTimeZoneOffset,
         units = json.encodeToString(units),
+        smbg = smbg?.let { json.encodeToString(it) },
+        bgHistorical = bgHistorical?.let { json.encodeToString(it) },
+        bgForecast = bgForecast?.let { json.encodeToString(it) },
+        bgTargetSchedule = bgTargetSchedule?.let { json.encodeToString(it) },
+        food = food?.let { json.encodeToString(it) },
+        originalFood = originalFood?.let { json.encodeToString(it) },
+        warnings = warnings?.let { json.encodeToString(it) },
+        errors = errors?.let { json.encodeToString(it) },
         origin = origin?.let { json.encodeToString(it) },
         payload = payload?.let { json.encodeToString(it) },
     )
@@ -147,6 +187,34 @@ fun DosingDecisionDataEntity.toDto() = DosingDecisionDataDto(
     requestedBolus = requestedBolus?.let { Json.decodeFromString(it) },
     scheduleTimeZoneOffset = scheduleTimeZoneOffset,
     units = Json.decodeFromString(units),
+    smbg = smbg
+        ?.takeUnless { it == "null" }
+        ?.let { dosingDecisionJson.decodeFromString<DosingDecisionDataDto.GlucoseValueDto>(it) },
+    bgHistorical = bgHistorical
+        ?.takeUnless { it == "null" }
+        ?.let {
+            dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.GlucoseValueDto>>(it)
+        },
+    bgForecast = bgForecast
+        ?.takeUnless { it == "null" }
+        ?.let {
+            dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.GlucoseValueDto>>(it)
+        },
+    bgTargetSchedule = bgTargetSchedule
+        ?.takeUnless { it == "null" }
+        ?.let { dosingDecisionJson.decodeFromString<List<BloodGlucoseDto.StartTargetDto>>(it) },
+    food = food
+        ?.takeUnless { it == "null" }
+        ?.let { dosingDecisionJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
+    originalFood = originalFood
+        ?.takeUnless { it == "null" }
+        ?.let { dosingDecisionJson.decodeFromString<DosingDecisionDataDto.FoodDto>(it) },
+    warnings = warnings
+        ?.takeUnless { it == "null" }
+        ?.let { dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
+    errors = errors
+        ?.takeUnless { it == "null" }
+        ?.let { dosingDecisionJson.decodeFromString<List<DosingDecisionDataDto.IssueDto>>(it) },
     origin = origin?.takeUnless { it == "null" }?.let { Json.decodeFromString<OriginDto>(it) },
     payload = payload
         ?.takeUnless { it == "null" }

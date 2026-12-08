@@ -26,6 +26,8 @@ data class InsulinData(
      * one, and a deletion selects it by that id (the data set deduplicates by origin).
      */
     val origin: Origin? = null,
+    val formulation: InsulinFormulation? = null,
+    val payload: Payload? = null,
 ) : BaseData(
     id = id,
     type = type,
@@ -40,7 +42,10 @@ data class InsulinData(
     timeZone = timeZone,
     timeZoneOffset = timeZoneOffset,
 ) {
-    
-    val formulation: Nothing
-        get() = TODO("schema \"formulation.v1\" not implemented")
+
+    data class Payload(
+        val syncIdentifier: String,
+        /** Milliseconds. */
+        val duration: Long? = null,
+    )
 }

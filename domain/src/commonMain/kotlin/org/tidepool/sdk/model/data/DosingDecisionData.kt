@@ -28,9 +28,14 @@ data class DosingDecisionData(
     val requestedBolus: RequestedBolus? = null,
     val scheduleTimeZoneOffset: Int? = null,
     val units: Units = Units(),
-    val smbg: BloodGlucose.GlucoseReading? = null,
-    val bgHistorical: List<BloodGlucose.GlucoseReading>? = null,
-    val bgForecast: List<BloodGlucose.GlucoseReading>? = null,
+    val smbg: GlucoseValue? = null,
+    val bgHistorical: List<GlucoseValue>? = null,
+    val bgForecast: List<GlucoseValue>? = null,
+    val bgTargetSchedule: List<BloodGlucose.StartTarget>? = null,
+    val food: Food? = null,
+    val originalFood: Food? = null,
+    val warnings: List<Issue>? = null,
+    val errors: List<Issue>? = null,
     /**
      * Where the decision came from. Uploading a datum with the same origin id replaces the
      * earlier one (the data set deduplicates by origin), and a queued deletion selects it by
@@ -52,17 +57,27 @@ data class DosingDecisionData(
     timeZone = timeZone,
     timeZoneOffset = timeZoneOffset,
 ) {
-    
-    val originalFood: Nothing
-        get() = TODO("backing object not implemented")
-    val food: Nothing
-        get() = TODO("backing object not implemented")
-    val bgTargetSchedule: Nothing
-        get() = TODO("schema \"targetstart.v1\" not implemented")
-    val warnings: Nothing
-        get() = TODO("schema \"issue.v1\" not implemented")
-    val errors: Nothing
-        get() = TODO("schema \"issue.v1\" not implemented")
+
+    /**
+     * `smbg`/`bgHistorical`/`bgForecast`'s shape, matching iOS's `{time, value}`: the unit is
+     * declared once, in [Units.bg], not per reading.
+     */
+    data class GlucoseValue(
+        val time: Instant? = null,
+        val value: Double,
+    )
+
+    /** `food`/`originalFood`'s shape: schema `food.v1`'s subset `TDosingDecisionDatum` sends. */
+    data class Food(
+        val time: Instant? = null,
+        val nutrition: FoodData.Nutrition? = null,
+    )
+
+    /** `warnings`/`errors`' shape: schema `issue.v1`. */
+    data class Issue(
+        val id: String,
+        val metadata: Map<String, String>? = null,
+    )
 
     data class CarbsOnBoard(
         val time: Instant? = null,

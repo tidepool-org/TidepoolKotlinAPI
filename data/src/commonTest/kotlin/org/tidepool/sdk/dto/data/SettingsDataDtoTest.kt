@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.tidepool.sdk.di.createTidepoolJson
 import org.tidepool.sdk.dto.BloodGlucoseDto
 import org.tidepool.sdk.model.BloodGlucose
+import org.tidepool.sdk.model.data.InsulinFormulation
 import org.tidepool.sdk.model.data.PumpSettingsData
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,9 +139,9 @@ class SettingsDataDtoTest {
 
     @Test
     fun `pumpSettings insulinFormulation encodes as TidepoolKit's formulation object and round-trips`() {
-        val formulation = PumpSettingsData.InsulinFormulation(
-            simple = PumpSettingsData.InsulinFormulation.Simple(
-                actingType = PumpSettingsData.InsulinFormulation.Simple.ActingType.Rapid,
+        val formulation = InsulinFormulation(
+            simple = InsulinFormulation.Simple(
+                actingType = InsulinFormulation.Simple.ActingType.Rapid,
                 brand = "Fiasp",
             ),
         )

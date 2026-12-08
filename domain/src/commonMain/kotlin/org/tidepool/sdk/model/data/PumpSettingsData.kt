@@ -98,27 +98,6 @@ data class PumpSettingsData(
         )
     }
 
-    /**
-     * TidepoolKit's TInsulinDatum.Formulation, in the simple form iOS sends for the pump's insulin
-     * type: an acting type and a brand. TidepoolKit's compounds and concentration aren't modelled.
-     */
-    data class InsulinFormulation(
-        val name: String? = null,
-        val simple: Simple? = null,
-    ) {
-        data class Simple(
-            val actingType: ActingType? = null,
-            val brand: String? = null,
-        ) {
-            enum class ActingType {
-                Rapid,
-                Short,
-                Intermediate,
-                Long,
-            }
-        }
-    }
-
     data class InsulinModel(
         val modelType: ModelType? = null,
         /** Seconds. TidepoolKit encodes an Int number of seconds; platform caps this at 86400 (insulin_model.go). */

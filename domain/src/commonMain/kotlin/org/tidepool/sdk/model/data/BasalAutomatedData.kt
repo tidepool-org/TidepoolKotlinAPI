@@ -26,6 +26,7 @@ data class BasalAutomatedData(
     val origin: Origin? = null,
     val payload: Payload? = null,
     val suppressed: Suppressed? = null,
+    val insulinFormulation: InsulinFormulation? = null,
 ) : BaseData(
     id = id,
     type = type,

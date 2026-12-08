@@ -266,7 +266,9 @@ private fun FoodData.Amount.toDto(): FoodDataDto.AmountDto = FoodDataDto.AmountD
     units = units,
 )
 
-private fun FoodDataDto.NutritionDto.toDomain(): FoodData.Nutrition = FoodData.Nutrition(
+// Internal rather than private: DosingDecisionDataDto.kt reuses these for food/originalFood,
+// which share FoodData's nutrition shape.
+internal fun FoodDataDto.NutritionDto.toDomain(): FoodData.Nutrition = FoodData.Nutrition(
     carbohydrate = carbohydrate?.toDomain(),
     fat = fat?.toDomain(),
     protein = protein?.toDomain(),
@@ -274,7 +276,7 @@ private fun FoodDataDto.NutritionDto.toDomain(): FoodData.Nutrition = FoodData.N
     estimatedAbsorptionDuration = estimatedAbsorptionDuration?.seconds,
 )
 
-private fun FoodData.Nutrition.toDto(): FoodDataDto.NutritionDto = FoodDataDto.NutritionDto(
+internal fun FoodData.Nutrition.toDto(): FoodDataDto.NutritionDto = FoodDataDto.NutritionDto(
     carbohydrate = carbohydrate?.toDto(),
     fat = fat?.toDto(),
     protein = protein?.toDto(),
