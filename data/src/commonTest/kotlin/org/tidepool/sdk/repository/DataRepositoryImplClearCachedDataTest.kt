@@ -7,6 +7,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import org.tidepool.sdk.Environment
 import org.tidepool.sdk.database.entity.PendingDataDeletionEntity
+import org.tidepool.sdk.model.data.AlertData
 import org.tidepool.sdk.model.data.BaseData
 import org.tidepool.sdk.model.data.ContinuousGlucoseData
 import org.tidepool.sdk.model.data.DataDeletion
@@ -34,6 +35,7 @@ class DataRepositoryImplClearCachedDataTest {
     private val controllerSettings = InMemoryControllerSettingsDataDao()
     private val pumpSettings = InMemoryPumpSettingsDataDao()
     private val smbg = InMemorySmbgDataDao()
+    private val alert = InMemoryAlertDataDao()
     private val pumpStatus = InMemoryPumpStatusDataDao()
     private val controllerStatus = InMemoryControllerStatusDataDao()
     private val deletions = InMemoryPendingDataDeletionDao()
@@ -42,7 +44,9 @@ class DataRepositoryImplClearCachedDataTest {
     @Test
     fun `clearCachedData empties every outbox table and the cached data set id`() = runTest {
         val repository = repository()
-        repository.uploadDataToDataSet(listOf(ContinuousGlucoseData(id = "cgm-1"), FoodData(id = "food-1")))
+        repository.uploadDataToDataSet(
+            listOf(ContinuousGlucoseData(id = "cgm-1"), FoodData(id = "food-1"), AlertData(id = "alert-1")),
+        )
         repository.cacheDataDeletions(listOf(DataDeletion(id = "food-2", originId = "sync-1")))
         deviceEvent.table.insert(
             org.tidepool.sdk.database.entity.data.DeviceEventDataEntity(
@@ -72,6 +76,7 @@ class DataRepositoryImplClearCachedDataTest {
         assertTrue(insulin.table.getAll().isEmpty())
         assertTrue(deviceEvent.table.getAll().isEmpty())
         assertTrue(smbg.table.getAll().isEmpty())
+        assertTrue(alert.table.getAll().isEmpty())
         assertTrue(pumpStatus.table.getAll().isEmpty())
         assertTrue(controllerStatus.table.getAll().isEmpty())
         assertTrue(deletions.rows.isEmpty())
@@ -116,6 +121,7 @@ class DataRepositoryImplClearCachedDataTest {
         controllerSettingsDataDao = controllerSettings,
         pumpSettingsDataDao = pumpSettings,
         smbgDataDao = smbg,
+        alertDataDao = alert,
         pumpStatusDataDao = pumpStatus,
         controllerStatusDataDao = controllerStatus,
         pendingDataDeletionDao = deletions,

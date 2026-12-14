@@ -323,6 +323,7 @@ class DataRepositoryImplOriginAndDeletionTest {
         controllerSettingsDataDao = InMemoryControllerSettingsDataDao(),
         pumpSettingsDataDao = InMemoryPumpSettingsDataDao(),
         smbgDataDao = InMemorySmbgDataDao(),
+        alertDataDao = InMemoryAlertDataDao(),
         pumpStatusDataDao = InMemoryPumpStatusDataDao(),
         controllerStatusDataDao = InMemoryControllerStatusDataDao(),
         pendingDataDeletionDao = deletions,

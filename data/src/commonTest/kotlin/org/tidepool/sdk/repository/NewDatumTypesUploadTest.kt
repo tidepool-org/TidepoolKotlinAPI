@@ -20,6 +20,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.tidepool.sdk.Environment
 import org.tidepool.sdk.di.createTidepoolJson
+import org.tidepool.sdk.model.data.AlertData
 import org.tidepool.sdk.model.data.CgmSettingsData
 import org.tidepool.sdk.model.data.ControllerSettingsData
 import org.tidepool.sdk.model.data.ControllerStatusData
@@ -43,6 +44,7 @@ import kotlin.test.assertTrue
 class NewDatumTypesUploadTest {
 
     private val smbg = InMemorySmbgDataDao()
+    private val alerts = InMemoryAlertDataDao()
     private val pumpStatus = InMemoryPumpStatusDataDao()
     private val controllerStatus = InMemoryControllerStatusDataDao()
     private val cgmSettings = InMemoryCgmSettingsDataDao()
@@ -170,6 +172,40 @@ class NewDatumTypesUploadTest {
         assertFalse(repository.hasCachedData())
     }
 
+    @Test
+    fun `alerts are drained in their own request and counted by hasCachedData`() = runTest {
+        val repository = repository()
+        repository.uploadDataToDataSet(
+            listOf(
+                AlertData(
+                    id = "alert-1",
+                    origin = origin.copy(id = "sync-1:alert"),
+                    payload = AlertData.Payload(syncIdentifier = "sync-1", metadata = mapOf("one" to 1L)),
+                ),
+            )
+        )
+        assertTrue(repository.hasCachedData())
+
+        val result = repository.uploadCachedData(sessionToken = "token", dataSetId = "data-set")
+
+        assertEquals(Result.success(false), result)
+        assertEquals(listOf(setOf("alert")), requests)
+        assertTrue(alerts.table.getAll().isEmpty())
+        assertFalse(repository.hasCachedData())
+    }
+
+    @Test
+    fun `a waiting alert whose origin has a queued deletion is dropped instead of sent`() = runTest {
+        val repository = repository()
+        repository.uploadDataToDataSet(listOf(AlertData(id = "alert-1", origin = origin.copy(id = "sync-1:alert"))))
+        repository.cacheDataDeletions(listOf(DataDeletion(id = "alert-1", originId = "sync-1:alert")))
+
+        repository.uploadCachedData(sessionToken = "token", dataSetId = "data-set")
+
+        assertTrue(requests.none { "alert" in it })
+        assertFalse(repository.hasCachedData())
+    }
+
     private fun repository() = DataRepositoryImpl(
         environmentRepository = TestEnvironmentRepository,
         httpClient = HttpClient(MockEngine { request ->
@@ -197,6 +233,7 @@ class NewDatumTypesUploadTest {
         controllerSettingsDataDao = controllerSettings,
         pumpSettingsDataDao = pumpSettings,
         smbgDataDao = smbg,
+        alertDataDao = alerts,
         pumpStatusDataDao = pumpStatus,
         controllerStatusDataDao = controllerStatus,
         pendingDataDeletionDao = InMemoryPendingDataDeletionDao(),

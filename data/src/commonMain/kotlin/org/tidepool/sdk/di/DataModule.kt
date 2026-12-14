@@ -41,6 +41,7 @@ import org.tidepool.sdk.database.PendingDataDeletionDao
 import org.tidepool.sdk.database.PumpSettingsDataDao
 import org.tidepool.sdk.database.PumpStatusDataDao
 import org.tidepool.sdk.database.SmbgDataDao
+import org.tidepool.sdk.database.AlertDataDao
 import org.tidepool.sdk.deserialization.InstantSerializer
 import org.tidepool.sdk.deserialization.TimeZoneSerializer
 import org.tidepool.sdk.dto.data.BasalAutomatedDataDto
@@ -57,6 +58,7 @@ import org.tidepool.sdk.dto.data.InsulinDataDto
 import org.tidepool.sdk.dto.data.PumpSettingsDataDto
 import org.tidepool.sdk.dto.data.PumpStatusDataDto
 import org.tidepool.sdk.dto.data.SmbgDataDto
+import org.tidepool.sdk.dto.data.AlertDataDto
 import org.tidepool.sdk.dto.summary.SummaryDto
 import org.tidepool.sdk.dto.summary.CgmSummaryDto
 import org.tidepool.sdk.dto.summary.BgmSummaryDto
@@ -174,6 +176,7 @@ public val dataModule = module {
     single<ControllerSettingsDataDao> { get<LoopKitDatabase>().controllerSettingsDataDao() }
     single<PumpSettingsDataDao> { get<LoopKitDatabase>().pumpSettingsDataDao() }
     single<SmbgDataDao> { get<LoopKitDatabase>().smbgDataDao() }
+    single<AlertDataDao> { get<LoopKitDatabase>().alertDataDao() }
     single<PumpStatusDataDao> { get<LoopKitDatabase>().pumpStatusDataDao() }
     single<ControllerStatusDataDao> { get<LoopKitDatabase>().controllerStatusDataDao() }
     single<PendingDataDeletionDao> { get<LoopKitDatabase>().pendingDataDeletionDao() }
@@ -222,6 +225,7 @@ internal fun createTidepoolJson(): Json =
                 subclass(FoodDataDto::class)
                 subclass(InsulinDataDto::class)
                 subclass(SmbgDataDto::class)
+                subclass(AlertDataDto::class)
                 subclass(PumpStatusDataDto::class)
                 subclass(ControllerStatusDataDto::class)
                 subclass(CgmSettingsDataDto::class)

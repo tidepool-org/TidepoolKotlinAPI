@@ -3,6 +3,7 @@ package org.tidepool.sdk.database.entity.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import co.touchlab.kermit.Logger
+import org.tidepool.sdk.dto.data.AlertDataDto
 import org.tidepool.sdk.dto.data.BasalAutomatedDataDto
 import org.tidepool.sdk.dto.data.BaseDataDto
 import org.tidepool.sdk.dto.data.BolusDataDto
@@ -39,6 +40,7 @@ sealed class BaseDataEntity(
 )
 
 internal fun BaseDataEntity.toDomain(): BaseData = when (this) {
+    is AlertDataEntity              -> toDomain()
     is BasalAutomatedDataEntity     -> toDomain()
     is BolusDataEntity              -> toDomain()
     is ContinuousGlucoseDataEntity  -> toDomain()
@@ -57,6 +59,7 @@ internal fun BaseDataEntity.toDomain(): BaseData = when (this) {
 internal fun BaseDataEntity.toDto(): BaseDataDto {
     Logger.d("BaseDataEntity") { "toDto(): ${javaClass.simpleName}" }
     return when (this) {
+        is AlertDataEntity -> toDto()
         is BasalAutomatedDataEntity -> toDto()
         is BolusDataEntity -> toDto()
         is ContinuousGlucoseDataEntity -> toDto()
@@ -74,6 +77,7 @@ internal fun BaseDataEntity.toDto(): BaseDataDto {
 }
 
 fun BaseDataDto.toEntity(): BaseDataEntity = when (this) {
+    is AlertDataDto                 -> toEntity()
     is BasalAutomatedDataDto        -> toEntity()
     is BolusDataDto                 -> toEntity()
     is ContinuousGlucoseDataDto     -> toEntity()

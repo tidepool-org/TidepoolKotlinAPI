@@ -18,9 +18,10 @@ import org.tidepool.sdk.database.entity.data.InsulinDataEntity
 import org.tidepool.sdk.database.entity.data.PumpSettingsDataEntity
 import org.tidepool.sdk.database.entity.data.PumpStatusDataEntity
 import org.tidepool.sdk.database.entity.data.SmbgDataEntity
+import org.tidepool.sdk.database.entity.data.AlertDataEntity
 
 @Database(
-    version = 6,
+    version = 7,
     exportSchema = true,
     entities = [
         BaseDataEntity::class,
@@ -35,6 +36,7 @@ import org.tidepool.sdk.database.entity.data.SmbgDataEntity
         ControllerSettingsDataEntity::class,
         PumpSettingsDataEntity::class,
         SmbgDataEntity::class,
+        AlertDataEntity::class,
         PumpStatusDataEntity::class,
         ControllerStatusDataEntity::class,
         PendingDataDeletionEntity::class,
@@ -53,6 +55,7 @@ abstract class LoopKitDatabase : RoomDatabase() {
     abstract fun controllerSettingsDataDao(): ControllerSettingsDataDao
     abstract fun pumpSettingsDataDao(): PumpSettingsDataDao
     abstract fun smbgDataDao(): SmbgDataDao
+    abstract fun alertDataDao(): AlertDataDao
     abstract fun pumpStatusDataDao(): PumpStatusDataDao
     abstract fun controllerStatusDataDao(): ControllerStatusDataDao
     abstract fun pendingDataDeletionDao(): PendingDataDeletionDao

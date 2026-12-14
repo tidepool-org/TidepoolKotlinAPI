@@ -9,12 +9,17 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.tidepool.sdk.database.LoopKitDatabase
 import org.tidepool.sdk.database.entity.PendingDataDeletionEntity
+import org.tidepool.sdk.database.entity.data.AlertDataEntity
 import org.tidepool.sdk.database.entity.data.CgmSettingsDataEntity
 import org.tidepool.sdk.database.entity.data.ControllerStatusDataEntity
 import org.tidepool.sdk.database.entity.data.DeviceEventDataEntity
 import org.tidepool.sdk.database.entity.data.PumpStatusDataEntity
 import org.tidepool.sdk.database.entity.data.SmbgDataEntity
 import org.tidepool.sdk.database.entity.data.toDto
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -290,6 +295,40 @@ class OutboxMigrationUnitTest {
     }
 
     @Test
+    fun versionSixOutboxKeepsItsRowsAndGetsTheAlertTable() = runTest {
+        createVersionSixDatabase()
+        BundledSQLiteDriver().open(databaseFile.absolutePath).apply {
+            execSQL(
+                "INSERT INTO `smbg_data` (`id`, `type`, `time`, `value`) " +
+                    "VALUES ('smbg-1', '\"smbg\"', 100, 100.0)"
+            )
+            close()
+        }
+
+        val migrated = openCurrentDatabase()
+
+        assertEquals(100.0, migrated.smbgDataDao().getAll().single().value)
+        assertTrue(migrated.alertDataDao().getAll().isEmpty())
+        migrated.alertDataDao().insert(
+            AlertDataEntity(
+                id = "alert-1",
+                type = "\"alert\"",
+                timeZoneOffset = null,
+                name = "ManagerId.AlertId",
+                priority = "\"timeSensitive\"",
+                triggerDelay = 1800,
+                issuedTime = 100,
+                payload = """{"syncIdentifier":"sync-1","metadata":{"one":1}}""",
+            )
+        )
+        val alert = migrated.alertDataDao().getById("alert-1")
+        assertEquals("ManagerId.AlertId", alert?.name)
+        assertEquals(1800, alert?.triggerDelay)
+        assertEquals(100L, alert?.issuedTime)
+        assertEquals("""{"syncIdentifier":"sync-1","metadata":{"one":1}}""", alert?.payload)
+    }
+
+    @Test
     fun migratedOutboxStoresOriginsAndQueuedDeletions() = runTest {
         createVersionOneDatabase(schema(LAST_VERSION_1))
         insertRows(durationMinutes = true, bolusNormal = true)
@@ -348,6 +387,23 @@ class OutboxMigrationUnitTest {
             .lines()
             .filter { it.isNotBlank() }
 
+    // The tables and identity hash Room exported for version 6, from `schemas/.../6.json`.
+    private fun createVersionSixDatabase() {
+        val exported = Json.parseToJsonElement(File(VERSION_6_SCHEMA).readText()).jsonObject.getValue("database").jsonObject
+        BundledSQLiteDriver().open(databaseFile.absolutePath).apply {
+            exported.getValue("entities").jsonArray.forEach { entity ->
+                val table = entity.jsonObject
+                execSQL(
+                    table.getValue("createSql").jsonPrimitive.content
+                        .replace("\${TABLE_NAME}", table.getValue("tableName").jsonPrimitive.content)
+                )
+            }
+            exported.getValue("setupQueries").jsonArray.forEach { execSQL(it.jsonPrimitive.content) }
+            execSQL("PRAGMA user_version = 6")
+            close()
+        }
+    }
+
     private fun createVersionOneDatabase(schema: List<String>) {
         BundledSQLiteDriver().open(databaseFile.absolutePath).apply {
             schema.forEach { execSQL(it) }
@@ -403,6 +459,9 @@ class OutboxMigrationUnitTest {
 
         /** The identity hash `schemas/.../2.json` records for version 2. */
         const val VERSION_2_IDENTITY_HASH = "251aa2659d7b1b5f5700a6a5c064cef7"
+
+        /** Relative to the module, where Gradle runs the tests. */
+        const val VERSION_6_SCHEMA = "schemas/org.tidepool.sdk.database.LoopKitDatabase/6.json"
 
         val EARLIER_VERSION_1 = listOf(BEFORE_SETTINGS_TABLES, BEFORE_MINUTES, BEFORE_FOOD_DETAILS)
     }
