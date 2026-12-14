@@ -52,11 +52,11 @@ data class AlertDataEntity(
     @ColumnInfo(name = "sound_name")
     var soundName: String? = null,
     @ColumnInfo(name = "issued_time")
-    var issuedTime: Long? = null, // Instant in epoch seconds, like time
+    var issuedTime: Long? = null, // Instant in epoch milliseconds, unlike time
     @ColumnInfo(name = "acknowledged_time")
-    var acknowledgedTime: Long? = null, // Instant in epoch seconds, like time
+    var acknowledgedTime: Long? = null, // Instant in epoch milliseconds, unlike time
     @ColumnInfo(name = "retracted_time")
-    var retractedTime: Long? = null, // Instant in epoch seconds, like time
+    var retractedTime: Long? = null, // Instant in epoch milliseconds, unlike time
     @ColumnInfo(name = "origin")
     var origin: String? = null, // JSON string
     @ColumnInfo(name = "payload")
@@ -95,9 +95,9 @@ fun AlertDataDto.toEntity() = AlertDataEntity(
     triggerDelay = triggerDelay,
     sound = sound?.let { Json.encodeToString(it) },
     soundName = soundName,
-    issuedTime = issuedTime?.epochSeconds,
-    acknowledgedTime = acknowledgedTime?.epochSeconds,
-    retractedTime = retractedTime?.epochSeconds,
+    issuedTime = issuedTime?.toEpochMilliseconds(),
+    acknowledgedTime = acknowledgedTime?.toEpochMilliseconds(),
+    retractedTime = retractedTime?.toEpochMilliseconds(),
     origin = origin?.let { Json.encodeToString(it) },
     payload = payload?.let { Json.encodeToString(it) },
 )
@@ -127,9 +127,9 @@ fun AlertDataEntity.toDto() = AlertDataDto(
     triggerDelay = triggerDelay,
     sound = sound?.takeUnless { it == "null" }?.let { Json.decodeFromString(it) },
     soundName = soundName,
-    issuedTime = issuedTime?.let { Instant.fromEpochSeconds(it) },
-    acknowledgedTime = acknowledgedTime?.let { Instant.fromEpochSeconds(it) },
-    retractedTime = retractedTime?.let { Instant.fromEpochSeconds(it) },
+    issuedTime = issuedTime?.let { Instant.fromEpochMilliseconds(it) },
+    acknowledgedTime = acknowledgedTime?.let { Instant.fromEpochMilliseconds(it) },
+    retractedTime = retractedTime?.let { Instant.fromEpochMilliseconds(it) },
     origin = origin?.takeUnless { it == "null" }?.let { Json.decodeFromString<OriginDto>(it) },
     payload = payload?.takeUnless { it == "null" }?.let { Json.decodeFromString<AlertDataDto.PayloadDto>(it) },
 )

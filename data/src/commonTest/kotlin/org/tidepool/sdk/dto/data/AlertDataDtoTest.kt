@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.tidepool.sdk.database.entity.data.toDto
 import org.tidepool.sdk.database.entity.data.toEntity
 import org.tidepool.sdk.di.createTidepoolJson
@@ -84,6 +85,22 @@ class AlertDataDtoTest {
         val entity = alert.toDto().toEntity()
 
         assertEquals(alert, entity.toDto().toDomain())
+    }
+
+    @Test
+    fun `the outbox keeps an alert's issue, acknowledgement and retraction times to the millisecond`() {
+        val precise = alert.copy(
+            issuedTime = Instant.parse("2020-01-02T03:01:23.123Z"),
+            acknowledgedTime = Instant.parse("2020-01-02T03:05:34.456Z"),
+            retractedTime = Instant.parse("2020-01-02T03:06:45.789Z"),
+        )
+
+        val read = precise.toDto().toEntity().toDto()
+
+        assertEquals(precise.issuedTime, read.issuedTime)
+        assertEquals(precise.acknowledgedTime, read.acknowledgedTime)
+        assertEquals(precise.retractedTime, read.retractedTime)
+        assertEquals("2020-01-02T03:05:34.456Z", encode(read).getValue("acknowledgedTime").jsonPrimitive.content)
     }
 
     @Test
