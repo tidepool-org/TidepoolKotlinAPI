@@ -25,6 +25,7 @@ import org.tidepool.sdk.database.PendingDataDeletionDao
 import org.tidepool.sdk.database.PumpSettingsDataDao
 import org.tidepool.sdk.database.PumpStatusDataDao
 import org.tidepool.sdk.database.SmbgDataDao
+import org.tidepool.sdk.database.AlertDataDao
 import org.tidepool.sdk.database.entity.PendingDataDeletionEntity
 import org.tidepool.sdk.database.entity.data.BaseDataEntity
 import org.tidepool.sdk.database.entity.data.toEntity
@@ -44,6 +45,7 @@ import org.tidepool.sdk.dto.data.OriginDto
 import org.tidepool.sdk.dto.data.PumpSettingsDataDto
 import org.tidepool.sdk.dto.data.PumpStatusDataDto
 import org.tidepool.sdk.dto.data.SmbgDataDto
+import org.tidepool.sdk.dto.data.AlertDataDto
 import org.tidepool.sdk.dto.data.toDomain
 import org.tidepool.sdk.dto.data.toDto
 import org.tidepool.sdk.mapList
@@ -76,6 +78,7 @@ class DataRepositoryImpl(
     private val controllerSettingsDataDao: ControllerSettingsDataDao,
     private val pumpSettingsDataDao: PumpSettingsDataDao,
     private val smbgDataDao: SmbgDataDao,
+    private val alertDataDao: AlertDataDao,
     private val pumpStatusDataDao: PumpStatusDataDao,
     private val controllerStatusDataDao: ControllerStatusDataDao,
     private val pendingDataDeletionDao: PendingDataDeletionDao,
@@ -445,6 +448,13 @@ class DataRepositoryImpl(
                 isDeleted = { hasDeletedOrigin(it.origin) },
             ),
             upload(
+                "alert",
+                UPLOAD_BATCH_LIMIT,
+                alertDataDao::getAll,
+                alertDataDao::delete,
+                isDeleted = { hasDeletedOrigin(it.origin) },
+            ),
+            upload(
                 "pumpStatus",
                 UPLOAD_BATCH_LIMIT,
                 pumpStatusDataDao::getAll,
@@ -633,6 +643,7 @@ class DataRepositoryImpl(
             foodDataDao.getById(deletion.id)?.let { foodDataDao.delete(it) }
             insulinDataDao.getById(deletion.id)?.let { insulinDataDao.delete(it) }
             smbgDataDao.getById(deletion.id)?.let { smbgDataDao.delete(it) }
+            alertDataDao.getById(deletion.id)?.let { alertDataDao.delete(it) }
             pumpStatusDataDao.getById(deletion.id)?.let { pumpStatusDataDao.delete(it) }
             controllerStatusDataDao.getById(deletion.id)?.let { controllerStatusDataDao.delete(it) }
             deviceEventDataDao.getById(deletion.id)?.let { deviceEventDataDao.delete(it) }
@@ -651,6 +662,7 @@ class DataRepositoryImpl(
             foodDataDao.getAll(1).isNotEmpty() ||
             insulinDataDao.getAll(1).isNotEmpty() ||
             smbgDataDao.getAll(1).isNotEmpty() ||
+            alertDataDao.getAll(1).isNotEmpty() ||
             pumpStatusDataDao.getAll(1).isNotEmpty() ||
             controllerStatusDataDao.getAll(1).isNotEmpty() ||
             deviceEventDataDao.getAll(1).isNotEmpty() ||
@@ -671,6 +683,7 @@ class DataRepositoryImpl(
         controllerSettingsDataDao.deleteAll()
         pumpSettingsDataDao.deleteAll()
         smbgDataDao.deleteAll()
+        alertDataDao.deleteAll()
         pumpStatusDataDao.deleteAll()
         controllerStatusDataDao.deleteAll()
         pendingDataDeletionDao.deleteAll()
@@ -705,6 +718,7 @@ class DataRepositoryImpl(
             is ControllerSettingsDataDto -> controllerSettingsDataDao.insert(dto.toEntity())
             is PumpSettingsDataDto -> pumpSettingsDataDao.insert(dto.toEntity())
             is SmbgDataDto -> smbgDataDao.insert(dto.toEntity())
+            is AlertDataDto -> alertDataDao.insert(dto.toEntity())
             is PumpStatusDataDto -> pumpStatusDataDao.insert(dto.toEntity())
             is ControllerStatusDataDto -> controllerStatusDataDao.insert(dto.toEntity())
             else -> Logger.w(javaClass.simpleName) { "Unknown data type: ${dto::class.simpleName}" }

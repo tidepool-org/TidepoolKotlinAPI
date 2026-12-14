@@ -14,6 +14,7 @@ import org.tidepool.sdk.database.PendingDataDeletionDao
 import org.tidepool.sdk.database.PumpSettingsDataDao
 import org.tidepool.sdk.database.PumpStatusDataDao
 import org.tidepool.sdk.database.SmbgDataDao
+import org.tidepool.sdk.database.AlertDataDao
 import org.tidepool.sdk.database.entity.PendingDataDeletionEntity
 import org.tidepool.sdk.database.entity.data.BaseDataEntity
 import org.tidepool.sdk.database.entity.data.BasalAutomatedDataEntity
@@ -29,6 +30,7 @@ import org.tidepool.sdk.database.entity.data.InsulinDataEntity
 import org.tidepool.sdk.database.entity.data.PumpSettingsDataEntity
 import org.tidepool.sdk.database.entity.data.PumpStatusDataEntity
 import org.tidepool.sdk.database.entity.data.SmbgDataEntity
+import org.tidepool.sdk.database.entity.data.AlertDataEntity
 
 /**
  * One outbox table kept in insertion order, standing in for Room. `getAll(limit)` takes the first
@@ -171,6 +173,17 @@ internal class InMemorySmbgDataDao : SmbgDataDao {
     override suspend fun insert(data: SmbgDataEntity) = table.insert(data)
     override suspend fun delete(data: SmbgDataEntity) = table.delete(data)
     override suspend fun delete(data: List<SmbgDataEntity>) = table.delete(data)
+    override suspend fun getById(id: String) = table.getById(id)
+    override suspend fun getAll() = table.getAll()
+    override suspend fun getAll(limit: Int) = table.getAll(limit)
+    override suspend fun deleteAll() = table.deleteAll()
+}
+
+internal class InMemoryAlertDataDao : AlertDataDao {
+    val table = InMemoryTable<AlertDataEntity>()
+    override suspend fun insert(data: AlertDataEntity) = table.insert(data)
+    override suspend fun delete(data: AlertDataEntity) = table.delete(data)
+    override suspend fun delete(data: List<AlertDataEntity>) = table.delete(data)
     override suspend fun getById(id: String) = table.getById(id)
     override suspend fun getAll() = table.getAll()
     override suspend fun getAll(limit: Int) = table.getAll(limit)

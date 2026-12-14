@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Contextual
 import org.tidepool.sdk.deserialization.ResultType
 import org.tidepool.sdk.dto.AssociationDto
+import org.tidepool.sdk.model.data.AlertData
 import org.tidepool.sdk.model.data.BasalAutomatedData
 import org.tidepool.sdk.model.data.BaseData
 import org.tidepool.sdk.model.data.BolusData
@@ -62,7 +63,7 @@ abstract class BaseDataDto {
         ResultType<BaseDataDto> {
 
         @SerialName("alert")
-        Alert(BaseDataDto::class),
+        Alert(AlertDataDto::class),
 
         @SerialName("basal")
         Basal(BasalAutomatedDataDto::class),
@@ -118,6 +119,7 @@ abstract class BaseDataDto {
 }
 
 internal fun BaseDataDto.toDomain(): BaseData = when (this) {
+    is AlertDataDto                 -> toDomain()
     is BasalAutomatedDataDto        -> toDomain()
     is BolusDataDto                 -> toDomain()
     is ContinuousGlucoseDataDto     -> toDomain()
@@ -156,6 +158,7 @@ fun BaseDataDto.DataTypeDto.toDomain(): DataType = when (this) {
 }
 
 internal fun BaseData.toDto(): BaseDataDto = when (this) {
+    is AlertData                -> toDto()
     is BasalAutomatedData       -> toDto()
     is BolusData                -> toDto()
     is ContinuousGlucoseData    -> toDto()

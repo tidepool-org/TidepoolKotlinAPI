@@ -329,9 +329,26 @@ private val VERSION_5_TO_VERSION_6 = listOf(
     "ALTER TABLE `basal_automated_data` ADD COLUMN `insulin_formulation` TEXT",
 )
 
+/**
+ * Version 7: the alert datum iOS uploads. Alerts get their own table; no existing rows change.
+ */
+internal val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        VERSION_6_TO_VERSION_7.forEach { db.execSQL(it) }
+    }
+
+    override fun migrate(connection: SQLiteConnection) {
+        VERSION_6_TO_VERSION_7.forEach { connection.execSQL(it) }
+    }
+}
+
+private val VERSION_6_TO_VERSION_7 = listOf(
+    "CREATE TABLE IF NOT EXISTS `alert_data` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `time` INTEGER, `annotations` TEXT, `associations` TEXT, `clock_drift_offset` INTEGER, `conversion_offset` INTEGER, `data_set_id` TEXT, `device_time` TEXT, `notes` TEXT, `time_zone` TEXT, `time_zone_offset` INTEGER, `name` TEXT, `priority` TEXT, `trigger` TEXT, `trigger_delay` INTEGER, `sound` TEXT, `sound_name` TEXT, `issued_time` INTEGER, `acknowledged_time` INTEGER, `retracted_time` INTEGER, `origin` TEXT, `payload` TEXT, PRIMARY KEY(`id`))",
+)
+
 /** Every outbox migration, oldest first. The test opens outboxes with the same list. */
 internal val OUTBOX_MIGRATIONS =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
 actual fun provideAlertApi(ktorfit: Ktorfit) = ktorfit.createAlertApi()
 actual fun provideAuthorizationApi(ktorfit: Ktorfit) = ktorfit.createAuthorizationApi()
